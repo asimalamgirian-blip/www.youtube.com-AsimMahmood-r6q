@@ -1,0 +1,75 @@
+# MASTER CODE - GENERATE 4K HOLLYWOOD VIDEO FROM 【entity-GITHUB¦canonical_name=GitHub】 PROMPT
+# Step 1: Prompt is stored on 【entity-GitHub¦canonical_name=GitHub】, Step 2: Colab pulls it, Step 3: Veo generates video
+
+!pip install -q google-genai Pillow
+
+import io
+import time
+import warnings
+import requests
+warnings.filterwarnings("ignore")
+
+from google import genai
+from PIL import Image
+from google.colab import files
+
+# ===== STEP 1: PULL MASTER PROMPT FROM GITHUB =====
+# Replace YOUR-USERNAME and YOUR-REPO with your real GitHub names
+# Example: https://raw.githubusercontent.com/asimmahmood/Physics-Academy/main/newton_first_law_master_prompt.txt
+
+GITHUB_PROMPT_URL = "https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-REPO/main/newton_first_law_master_prompt.txt"
+
+print("📥 Pulling Master Prompt from GitHub...")
+response = requests.get(GITHUB_PROMPT_URL)
+if response.status_code == 200:
+    MASTER_PROMPT = response.text
+    print(f"✅ Master Prompt loaded from 【entity-GitHub¦canonical_name=GitHub】! Length: {len(MASTER_PROMPT)} characters")
+    print("--- Preview ---")
+    print(MASTER_PROMPT[:300] + "...")
+else:
+    print(f"❌ GitHub file not found! Error: {response.status_code}")
+    print("Check your GitHub username, repo name, and file name.")
+    print("File must be named exactly: newton_first_law_master_prompt.txt")
+    MASTER_PROMPT = ""
+
+# ===== STEP 2: UPLOAD IMAGE FROM DOWNLOADS =====
+if MASTER_PROMPT:
+    print("\n👉 Click Choose Files -> Go to Downloads -> Select your boy image")
+    uploaded = files.upload()
+    image_filename = list(uploaded.keys())[0]
+    print(f"✅ Uploaded: {image_filename}")
+
+    img = Image.open(image_filename).convert("RGB")
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    image_bytes = buffer.getvalue()
+    print("✅ Image converted to PNG for Veo")
+
+    # ===== STEP 3: GENERATE 4K HOLLYWOOD VIDEO =====
+    API_KEY = "PASTE_YOUR_REAL_API_KEY_HERE"  # From https://aistudio.google.com/apikey
+    client = genai.Client(api_key=API_KEY)
+
+    print("\n🎬 Generating 4K Hollywood Video... Wait 1-2 minutes, do not run again")
+    operation = client.models.generate_videos(
+        model="veo-3.1-generate-preview",
+        prompt=MASTER_PROMPT,
+        image={
+            "mime_type": "image/png",
+            "data": image_bytes
+        },
+        config={
+            "aspect_ratio": "16:9",  # Change to 9:16 for Shorts/Reels
+            "resolution": "1080p",   # Veo max is 1080p, upscaled to 4K in editing
+            "person_generation": "allow_adult",
+        }
+    )
+
+    while not operation.done:
+        time.sleep(10)
+        operation = client.operations.get(operation)
+
+    video = operation.response.generated_videos[0].video
+    client.files.download(file=video)
+    video.save("newton_first_law_4K_Hollywood.mp4")
+    print("\n✅ SUCCESS! Video saved as: newton_first_law_4K_Hollywood.mp4")
+    print("📁 Check left folder to download it.")
